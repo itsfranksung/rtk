@@ -11,6 +11,7 @@ use cmds::cloud::{aws_cmd, container, curl_cmd, psql_cmd, wget_cmd};
 use cmds::dotnet::{binlog, dotnet_cmd, dotnet_format_report, dotnet_trx};
 use cmds::git::{diff_cmd, gh_cmd, git, gt_cmd};
 use cmds::go::{go_cmd, golangci_cmd};
+use cmds::java::{gradle_test, mvn_test};
 use cmds::js::{
     lint_cmd, next_cmd, npm_cmd, playwright_cmd, pnpm_cmd, prettier_cmd, prisma_cmd, tsc_cmd,
     vitest_cmd,
@@ -34,12 +35,6 @@ use std::path::{Path, PathBuf};
 pub enum AgentTarget {
     /// Claude Code (default)
     Claude,
-    /// Cursor Agent (editor and CLI)
-    Cursor,
-    /// Windsurf IDE (Cascade)
-    Windsurf,
-    /// Cline / Roo Code (VS Code)
-    Cline,
 }
 
 #[derive(Parser)]
@@ -305,14 +300,6 @@ enum Commands {
         #[arg(short, long)]
         global: bool,
 
-        /// Install OpenCode plugin (in addition to Claude Code)
-        #[arg(long)]
-        opencode: bool,
-
-        /// Initialize for Gemini CLI instead of Claude Code
-        #[arg(long)]
-        gemini: bool,
-
         /// Target agent to install hooks for (default: claude)
         #[arg(long, value_enum)]
         agent: Option<AgentTarget>,
@@ -340,14 +327,6 @@ enum Commands {
         /// Remove RTK artifacts for the selected assistant mode
         #[arg(long)]
         uninstall: bool,
-
-        /// Target Codex CLI (uses AGENTS.md + RTK.md, no Claude hook patching)
-        #[arg(long)]
-        codex: bool,
-
-        /// Install GitHub Copilot integration (VS Code + CLI)
-        #[arg(long)]
-        copilot: bool,
     },
 
     /// Download with compact output (strips progress bars)
@@ -648,6 +627,18 @@ enum Commands {
         command: GtCommands,
     },
 
+    /// Maven commands — rtk mvn test for compact test output (90% savings)
+    Mvn {
+        #[command(subcommand)]
+        command: MvnCommands,
+    },
+
+    /// Gradle commands — rtk gradle test for compact test output (90% savings)
+    Gradle {
+        #[command(subcommand)]
+        command: GradleCommands,
+    },
+
     /// golangci-lint with compact output
     #[command(name = "golangci-lint")]
     GolangciLint {
@@ -669,7 +660,7 @@ enum Commands {
     /// Exits 0 and prints the rewritten command if supported.
     /// Exits 1 with no output if the command has no RTK equivalent.
     ///
-    /// Used by Claude Code, Gemini CLI, and other LLM hooks:
+    /// Used by Claude Code and other LLM hooks:
     ///   REWRITTEN=$(rtk rewrite "$CMD") || exit 0
     Rewrite {
         /// Raw command to rewrite (e.g. "git status", "cargo test && git push")
@@ -677,20 +668,6 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-
-    /// Hook processors for LLM CLI tools (Gemini CLI, Copilot, etc.)
-    Hook {
-        #[command(subcommand)]
-        command: HookCommands,
-    },
-}
-
-#[derive(Subcommand)]
-enum HookCommands {
-    /// Process Gemini CLI BeforeTool hook (reads JSON from stdin)
-    Gemini,
-    /// Process Copilot preToolUse hook (VS Code + Copilot CLI, reads JSON from stdin)
-    Copilot,
 }
 
 #[derive(Subcommand)]
@@ -1029,6 +1006,32 @@ enum GoCommands {
         args: Vec<String>,
     },
     /// Passthrough: runs any unsupported go subcommand directly
+    #[command(external_subcommand)]
+    Other(Vec<OsString>),
+}
+
+#[derive(Subcommand)]
+enum MvnCommands {
+    /// Run tests with compact Surefire output (90% token reduction)
+    Test {
+        /// Additional mvn test arguments
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// Passthrough: runs any unsupported mvn subcommand via TOML filter
+    #[command(external_subcommand)]
+    Other(Vec<OsString>),
+}
+
+#[derive(Subcommand)]
+enum GradleCommands {
+    /// Run tests with compact Gradle test output (90% token reduction)
+    Test {
+        /// Additional gradle test arguments
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// Passthrough: runs any unsupported gradle subcommand via TOML filter
     #[command(external_subcommand)]
     Other(Vec<OsString>),
 }
@@ -1593,41 +1596,19 @@ fn run_cli() -> Result<i32> {
 
         Commands::Init {
             global,
-            opencode,
-            gemini,
-            agent,
+            agent: _,
             show,
             claude_md,
             hook_only,
             auto_patch,
             no_patch,
             uninstall,
-            codex,
-            copilot,
         } => {
             if show {
-                hooks::init::show_config(codex)?;
+                hooks::init::show_config()?;
             } else if uninstall {
-                let cursor = agent == Some(AgentTarget::Cursor);
-                hooks::init::uninstall(global, gemini, codex, cursor, cli.verbose)?;
-            } else if gemini {
-                let patch_mode = if auto_patch {
-                    hooks::init::PatchMode::Auto
-                } else if no_patch {
-                    hooks::init::PatchMode::Skip
-                } else {
-                    hooks::init::PatchMode::Ask
-                };
-                hooks::init::run_gemini(global, hook_only, patch_mode, cli.verbose)?;
-            } else if copilot {
-                hooks::init::run_copilot(cli.verbose)?;
+                hooks::init::uninstall(global, cli.verbose)?;
             } else {
-                let install_opencode = opencode;
-                let install_claude = !opencode;
-                let install_cursor = agent == Some(AgentTarget::Cursor);
-                let install_windsurf = agent == Some(AgentTarget::Windsurf);
-                let install_cline = agent == Some(AgentTarget::Cline);
-
                 let patch_mode = if auto_patch {
                     hooks::init::PatchMode::Auto
                 } else if no_patch {
@@ -1635,19 +1616,7 @@ fn run_cli() -> Result<i32> {
                 } else {
                     hooks::init::PatchMode::Ask
                 };
-                hooks::init::run(
-                    global,
-                    install_claude,
-                    install_opencode,
-                    install_cursor,
-                    install_windsurf,
-                    install_cline,
-                    claude_md,
-                    hook_only,
-                    codex,
-                    patch_mode,
-                    cli.verbose,
-                )?;
+                hooks::init::run(global, claude_md, hook_only, patch_mode, cli.verbose)?;
             }
             0
         }
@@ -1926,16 +1895,18 @@ fn run_cli() -> Result<i32> {
 
         Commands::GolangciLint { args } => golangci_cmd::run(&args, cli.verbose)?,
 
+        Commands::Mvn { command } => match command {
+            MvnCommands::Test { args } => mvn_test::run(&args, cli.verbose)?,
+            MvnCommands::Other(args) => mvn_test::run_other(&args, cli.verbose)?,
+        },
+
+        Commands::Gradle { command } => match command {
+            GradleCommands::Test { args } => gradle_test::run(&args, cli.verbose)?,
+            GradleCommands::Other(args) => gradle_test::run_other(&args, cli.verbose)?,
+        },
+
         Commands::HookAudit { since } => {
             hooks::hook_audit_cmd::run(since, cli.verbose)?;
-            0
-        }
-
-        Commands::Hook { command } => {
-            match command {
-                HookCommands::Gemini => hooks::hook_cmd::run_gemini()?,
-                HookCommands::Copilot => hooks::hook_cmd::run_copilot()?,
-            }
             0
         }
 
@@ -2201,6 +2172,8 @@ fn is_operational_command(cmd: &Commands) -> bool {
             | Commands::Go { .. }
             | Commands::GolangciLint { .. }
             | Commands::Gt { .. }
+            | Commands::Mvn { .. }
+            | Commands::Gradle { .. }
     )
 }
 
