@@ -2,9 +2,9 @@
 
 ## Scope
 
-**Deployed hook artifacts** — the actual files installed on user machines by `rtk init`. These are shell scripts, TypeScript plugins, and rules files that run outside the Rust binary. They are **thin delegates**: parse agent-specific JSON, call `rtk rewrite` as a subprocess, format agent-specific response. Zero filtering logic lives here.
+**Deployed hook artifacts** — the actual files installed on user machines by `rtk init`. These are shell scripts and rules files that run outside the Rust binary. They are **thin delegates**: parse agent-specific JSON, call `rtk rewrite` as a subprocess, format agent-specific response. Zero filtering logic lives here.
 
-Owns: per-agent hook scripts and configuration files for 7 supported agents (Claude Code, Copilot, Cursor, Cline, Windsurf, Codex, OpenCode).
+Owns: per-agent hook scripts and configuration files for supported agents (Claude Code, Gemini).
 
 Does **not** own: hook installation/uninstallation (that's `src/hooks/init.rs`), the rewrite pattern registry (that's `discover/registry`), or integrity verification (that's `src/hooks/integrity.rs`).
 
@@ -34,26 +34,13 @@ All rewrite logic lives in the Rust binary (`src/discover/registry.rs`). Hook sc
 Each agent subdirectory has its own README with hook-specific details:
 
 - **[`claude/`](claude/README.md)** — Shell hook, `PreToolUse` JSON format, `settings.json` patching, test script
-- **[`copilot/`](copilot/README.md)** — Rust binary hook, dual format (VS Code Chat vs Copilot CLI), deny-with-suggestion fallback
-- **[`cursor/`](cursor/README.md)** — Shell hook, Cursor JSON format, empty `{}` response requirement
-- **[`cline/`](cline/README.md)** — Rules file (prompt-level), `.clinerules` project-local installation
-- **[`windsurf/`](windsurf/README.md)** — Rules file (prompt-level), `.windsurfrules` workspace-scoped
-- **[`codex/`](codex/README.md)** — Awareness document, `AGENTS.md` integration, `~/.codex/` location
-- **[`opencode/`](opencode/README.md)** — TypeScript plugin, `zx` library, `tool.execute.before` event, in-place mutation
 
 ## Supported Agents
 
 | Agent | Mechanism | Hook Type | Can Modify Command? |
 |-------|-----------|-----------|---------------------|
 | Claude Code | Shell hook (`PreToolUse`) | Transparent rewrite | Yes (`updatedInput`) |
-| VS Code Copilot Chat | Rust binary (`rtk hook copilot`) | Transparent rewrite | Yes (`updatedInput`) |
-| GitHub Copilot CLI | Rust binary (`rtk hook copilot`) | Deny-with-suggestion | No (agent retries) |
-| Cursor | Shell hook (`preToolUse`) | Transparent rewrite | Yes (`updated_input`) |
 | Gemini CLI | Rust binary (`rtk hook gemini`) | Transparent rewrite | Yes (`hookSpecificOutput`) |
-| Cline / Roo Code | Custom instructions (rules file) | Prompt-level guidance | N/A |
-| Windsurf | Custom instructions (rules file) | Prompt-level guidance | N/A |
-| Codex CLI | AGENTS.md / instructions | Prompt-level guidance | N/A |
-| OpenCode | TypeScript plugin (`tool.execute.before`) | In-place mutation | Yes |
 
 ## JSON Formats by Agent
 
@@ -79,50 +66,6 @@ Each agent subdirectory has its own README with hook-specific details:
 }
 ```
 
-### Cursor (Shell Hook)
-
-**Input**: Same as Claude Code.
-
-**Output** (stdout, when rewritten):
-```json
-{
-  "permission": "allow",
-  "updated_input": { "command": "rtk git status" }
-}
-```
-
-Returns `{}` when no rewrite (Cursor requires JSON for all paths).
-
-### Copilot CLI (Rust Binary)
-
-**Input** (stdin, camelCase, `toolArgs` is JSON-stringified):
-```json
-{
-  "toolName": "bash",
-  "toolArgs": "{\"command\": \"git status\"}"
-}
-```
-
-**Output** (no `updatedInput` support -- uses deny-with-suggestion):
-```json
-{
-  "permissionDecision": "deny",
-  "permissionDecisionReason": "Token savings: use `rtk git status` instead"
-}
-```
-
-### VS Code Copilot Chat (Rust Binary)
-
-**Input** (stdin, snake_case):
-```json
-{
-  "tool_name": "Bash",
-  "tool_input": { "command": "git status" }
-}
-```
-
-**Output**: Same as Claude Code format (with `updatedInput`).
-
 ### Gemini CLI (Rust Binary)
 
 **Input** (stdin):
@@ -144,17 +87,6 @@ Returns `{}` when no rewrite (Cursor requires JSON for all paths).
 ```
 
 **No rewrite**: `{"decision": "allow"}`
-
-### OpenCode (TypeScript Plugin)
-
-Mutates `args.command` in-place via the zx library:
-```typescript
-const result = await $`rtk rewrite ${command}`.quiet().nothrow()
-const rewritten = String(result.stdout).trim()
-if (rewritten && rewritten !== command) {
-  (args as Record<string, unknown>).command = rewritten
-}
-```
 
 ## Command Rewrite Registry
 
@@ -191,7 +123,7 @@ Example: `cargo fmt --all && cargo test` becomes `rtk cargo fmt --all && rtk car
 
 Hooks must **never block command execution**. All error paths (missing binary, bad JSON, rewrite failure) must exit 0 so the agent's command runs unmodified. A hook that exits non-zero prevents the user's command from executing.
 
-When there is no rewrite to apply, the hook must produce no output (or `{}` for Cursor, which requires JSON on all paths).
+When there is no rewrite to apply, the hook must produce no output.
 
 ### Gaps (to be fixed)
 
@@ -216,9 +148,7 @@ New integrations must follow the [Exit Code Contract](#exit-code-contract) and [
 
 | Tier | Mechanism | Maintenance | Examples |
 |------|-----------|-------------|----------|
-| **Full hook** | Shell script or Rust binary, intercepts commands via agent's hook API | High — must track agent API changes | Claude Code, Cursor, Copilot, Gemini |
-| **Plugin** | TypeScript/JS plugin in agent's plugin system | Medium — agent manages loading | OpenCode |
-| **Rules file** | Prompt-level instructions the agent reads | Low — no code to break | Cline, Windsurf, Codex |
+| **Full hook** | Shell script or Rust binary, intercepts commands via agent's hook API | High — must track agent API changes | Claude Code, Gemini |
 
 ### Eligibility
 
@@ -232,4 +162,3 @@ RTK supports AI coding assistants that developers actually use day-to-day. To ad
 ### Maintenance
 
 If an agent's API changes and the hook breaks, the integration should be updated promptly. If the agent becomes unmaintained or the hook can't be fixed, the integration may be deprecated with a release note.
-

@@ -281,15 +281,6 @@ rtk init -g --uninstall         # 移除
 | 工具 | 安裝命令 | 整合方式 |
 |------|---------|---------|
 | **Claude Code** | `rtk init -g` | PreToolUse hook（bash） |
-| **GitHub Copilot（VS Code）** | `rtk init -g --copilot` | PreToolUse hook |
-| **GitHub Copilot CLI** | `rtk init -g --copilot` | deny-with-suggestion |
-| **Cursor** | `rtk init -g --agent cursor` | preToolUse hook（hooks.json） |
-| **Gemini CLI** | `rtk init -g --gemini` | BeforeTool hook |
-| **Codex** | `rtk init -g --codex` | AGENTS.md + RTK.md |
-| **Windsurf** | `rtk init --agent windsurf` | .windsurfrules |
-| **Cline / Roo Code** | `rtk init --agent cline` | .clinerules |
-| **OpenCode** | `rtk init -g --opencode` | Plugin TS |
-| **OpenClaw** | `openclaw plugins install ./openclaw` | Plugin TS |
 
 ---
 

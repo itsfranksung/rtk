@@ -31,7 +31,7 @@ Binaire Rust unique, zero dependances externes, overhead < 10ms par commande.
 
 ## Vue d'ensemble
 
-rtk agit comme un proxy entre un LLM (Claude Code, Gemini CLI, etc.) et les commandes systeme. Quatre strategies de filtrage sont appliquees selon le type de commande :
+rtk agit comme un proxy entre un LLM (Claude Code, etc.) et les commandes systeme. Quatre strategies de filtrage sont appliquees selon le type de commande :
 
 | Strategie | Description | Exemple |
 |-----------|-------------|---------|

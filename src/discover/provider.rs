@@ -25,11 +25,7 @@ pub struct ExtractedCommand {
     pub sequence_index: usize,
 }
 
-/// Trait for session providers (Claude Code, OpenCode, etc.).
-///
-/// Note: Cursor Agent transcripts use a text-only format without structured
-/// tool_use/tool_result blocks, so command extraction is not possible.
-/// Use `rtk gain` to track savings for Cursor sessions instead.
+/// Trait for session providers (Claude Code, etc.).
 pub trait SessionProvider {
     fn discover_sessions(
         &self,

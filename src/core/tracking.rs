@@ -896,7 +896,6 @@ impl Tracker {
 
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
-
 }
 
 fn get_db_path() -> Result<PathBuf> {

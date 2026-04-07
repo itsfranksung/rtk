@@ -2,18 +2,15 @@
 
 ## 概述
 
-Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gemini CLI、Cursor、Windsurf、Cline、OpenCode、Codex）中，使代理執行的 shell 指令自動透過 RTK 路由。涵蓋 hook 安裝（init）、指令改寫（rewrite）、即時 hook 處理（hook_cmd）、狀態偵測（hook_check）、完整性驗證（integrity/verify）、以及專案信任管理（trust）。
+Hook 系統負責將 RTK 整合到 Claude Code 中，使代理執行的 shell 指令自動透過 RTK 路由。涵蓋 hook 安裝（init）、指令改寫（rewrite）、狀態偵測（hook_check）、完整性驗證（integrity/verify）、以及專案信任管理（trust）。
 
 ## 業務規則
 
 ### BR-1：rtk init 指令
 
-- 應支援多種安裝模式：預設模式、hook-only 模式、claude-md 模式、codex 模式
-- 應支援多種代理目標：Claude Code（預設）、OpenCode（`--opencode`）、Cursor（`--agent cursor`）、Windsurf（`--agent windsurf`）、Cline（`--agent cline`）、Codex（`--codex`）
+- 應支援多種安裝模式：預設模式、hook-only 模式、claude-md 模式
 - 當提供 `--global`（`-g`）旗標時，應安裝至全域路徑（`~/.claude/`）
 - 當未提供 `--global` 時，應安裝至當前專案目錄
-- OpenCode、Cursor、Windsurf 為全域專用，未帶 `-g` 時應報錯
-- Codex 模式與 `--opencode`、`--claude-md`、`--hook-only`、`--auto-patch`、`--no-patch` 互斥
 
 ### BR-2：Hook 腳本安裝
 
@@ -33,8 +30,6 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - 預設模式應在 Claude 目錄下寫入精簡版 RTK 感知指示（`RTK.md`）
 - 應在 `CLAUDE.md` 中插入 `@RTK.md` 引用（若尚未存在）
 - `--claude-md` 模式則直接將完整指示嵌入 `CLAUDE.md`
-- Codex 模式應寫入 `AGENTS.md` 中的 Codex 專用精簡版指示
-- Gemini 模式應寫入 `GEMINI.md`
 
 ### BR-5：TOML 過濾範本
 
@@ -51,30 +46,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - 安全規則：deny/ask 檢查應在改寫之前執行
 - 應從 `config.toml` 載入 `hooks.exclude_commands` 排除清單
 
-### BR-7：Copilot Hook 處理（hook_cmd）
-
-- 應從 stdin 讀取 JSON，自動偵測 VS Code 格式（snake_case）與 Copilot CLI 格式（camelCase）
-- VS Code 格式辨識：`tool_name` 為 `runTerminalCommand`、`Bash` 或 `bash`，指令在 `tool_input.command`
-- Copilot CLI 格式辨識：`toolName` 為 `bash`，指令在 `toolArgs`（JSON 編碼字串）
-- 非 Bash 工具或未知格式應靜默透通（PassThrough）
-- 含 heredoc（`<<`）的指令不應改寫
-- 已為 `rtk` 前綴的指令不應改寫（回傳 None）
-- VS Code 處理：
-  - Allow verdict：輸出 `permissionDecision: "allow"` + `updatedInput`
-  - Ask/Default verdict：輸出 `permissionDecision: "ask"` + `updatedInput`
-  - Deny verdict：靜默透通（不改寫）
-- Copilot CLI 處理：輸出 `permissionDecision: "deny"` 含建議訊息
-
-### BR-8：Gemini Hook 處理
-
-- 應從 stdin 讀取 JSON，辨識 `tool_name: "run_shell_command"`
-- 非 shell 指令或空指令應回傳 `{"decision":"allow"}`
-- Deny 規則匹配時回傳 `{"decision":"deny","reason":"Blocked by RTK permission rule"}`
-- 支援的指令回傳改寫後的指令（`hookSpecificOutput.tool_input.command`）
-- 不支援的指令回傳 allow
-- 環境變數前綴（如 `RUST_LOG=debug`）應保留
-
-### BR-9：Hook 狀態偵測
+### BR-7：Hook 狀態偵測
 
 - `hook_check::status()` 回傳三種狀態：Ok、Outdated、Missing
 - 當使用者未安裝 Claude Code（`~/.claude/` 不存在）時，應回傳 Ok（不適用）
@@ -83,7 +55,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - `maybe_warn()` 應每日最多警告一次（透過 marker 檔案限流）
 - 警告輸出至 stderr，不阻塞啟動
 
-### BR-10：SHA-256 完整性驗證
+### BR-8：SHA-256 完整性驗證
 
 - hook 安裝時應計算 SHA-256 並儲存至 `.rtk-hook.sha256`
 - hash 檔案格式相容 `sha256sum -c`：`<64 hex>  <filename>\n`
@@ -95,7 +67,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
   - `NotInstalled`：hook 與 hash 檔案皆不存在
   - `OrphanedHash`：hash 存在但 hook 被刪除
 
-### BR-11：rtk verify 指令
+### BR-9：rtk verify 指令
 
 - 應解析 hook 路徑（`~/.claude/hooks/rtk-rewrite.sh`）與 hash 路徑
 - Verified 時輸出 `PASS` + SHA-256 + 路徑
@@ -104,7 +76,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - NotInstalled 時輸出 `SKIP` + 安裝指示
 - OrphanedHash 時在 stderr 輸出 `WARN` + 重新安裝指示
 
-### BR-12：執行時完整性閘道
+### BR-9：執行時完整性閘道
 
 - `runtime_check()` 在操作指令啟動時呼叫
 - Verified 與 NotInstalled：靜默通過
@@ -112,7 +84,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - Tampered：在 stderr 輸出錯誤訊息並以 exit code 1 終止，不執行指令
 - OrphanedHash：在 stderr 輸出警告，繼續執行
 
-### BR-13：專案信任管理
+### BR-10：專案信任管理
 
 - 專案本地 TOML 過濾器（`.rtk/filters.toml`）採用「信任後載入」模型
 - 未信任的過濾器應被跳過（非「載入並警告」）
@@ -122,7 +94,7 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - `RTK_TRUST_PROJECT_FILTERS=1` 環境變數覆蓋僅在 CI 環境中有效（需偵測 CI、GITHUB_ACTIONS、GITLAB_CI、JENKINS_URL、BUILDKITE 之一）
 - 非 CI 環境中設定此變數應在 stderr 輸出警告並忽略
 
-### BR-14：rtk trust 指令
+### BR-11：rtk trust 指令
 
 - 應讀取並顯示 `.rtk/filters.toml` 全部內容
 - 應顯示風險摘要：過濾器數量、是否含 `replace` 規則、`match_output` 規則、萬用模式 `"."`
@@ -130,16 +102,11 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 - 信任後以截斷 hash（前 16 字元）確認
 - `--list` 模式列出所有已信任專案及其 hash 與信任日期
 
-### BR-15：rtk untrust 指令
+### BR-12：rtk untrust 指令
 
 - 應撤銷當前目錄 `.rtk/filters.toml` 的信任
 - 檔案已刪除時應優雅處理
 - 無信任記錄時顯示「No trust entry found for current directory.」
-
-### BR-16：多代理支援
-
-- 應偵測已安裝的代理整合：OpenCode（plugin 路徑）、Cursor（hooks 目錄）、Codex（AGENTS.md）、Gemini CLI（hooks 目錄）
-- 各代理有獨立的 hook 腳本與感知文件格式
 
 ## 跨域依賴
 
@@ -157,9 +124,8 @@ Hook 系統負責將 RTK 整合到 AI 編碼代理（Claude Code、Copilot、Gem
 
 | 路徑 | 職責 |
 |------|------|
-| `src/hooks/init.rs` | `rtk init` 入口，多代理安裝邏輯、settings.json 修補、感知文件寫入 |
+| `src/hooks/init.rs` | `rtk init` 入口，Claude Code 安裝邏輯、settings.json 修補、感知文件寫入 |
 | `src/hooks/rewrite_cmd.rs` | `rtk rewrite` 入口，exit code 協議（0/1/2/3） |
-| `src/hooks/hook_cmd.rs` | Copilot（VS Code + CLI）與 Gemini hook 即時處理 |
 | `src/hooks/hook_check.rs` | hook 狀態偵測、版本解析、每日限流警告 |
 | `src/hooks/verify_cmd.rs` | `rtk verify` 入口，TOML 過濾器內聯測試執行 |
 | `src/hooks/integrity.rs` | SHA-256 計算、hash 儲存/讀取/驗證、執行時閘道 |

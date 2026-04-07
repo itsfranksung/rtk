@@ -98,12 +98,7 @@ rtk gain
 
 ```bash
 rtk init -g                     # Claude Code（推薦）
-rtk init -g --copilot           # GitHub Copilot
-rtk init -g --agent cursor      # Cursor
 rtk init -g --gemini            # Gemini CLI
-rtk init -g --codex             # Codex
-rtk init --agent windsurf       # Windsurf
-rtk init --agent cline          # Cline / Roo Code
 ```
 
 重啟 AI 工具後生效。

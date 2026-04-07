@@ -1,0 +1,23 @@
+> Configure project :app
+> Resolving dependencies...
+
+> Task :app:compileJava UP-TO-DATE
+> Task :app:processResources UP-TO-DATE
+> Task :app:classes UP-TO-DATE
+> Task :app:compileTestJava UP-TO-DATE
+> Task :app:processTestResources NO-SOURCE
+> Task :app:testClasses UP-TO-DATE
+> Task :app:test
+Starting a Gradle Daemon, 1 incompatible Daemon could not be reused
+
+com.example.AppTest > testAddition PASSED
+com.example.AppTest > testSubtraction PASSED
+com.example.AppTest > testMultiplication PASSED
+com.example.UserServiceTest > testFindById PASSED
+com.example.UserServiceTest > testSave PASSED
+com.example.UserServiceTest > testDelete PASSED
+
+6 tests completed, 0 failed
+
+BUILD SUCCESSFUL in 4s
+4 actionable tasks: 1 executed, 3 up-to-date

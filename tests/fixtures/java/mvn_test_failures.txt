@@ -1,0 +1,55 @@
+[INFO] Scanning for projects...
+[INFO] ---
+[INFO] Building myapp 1.0-SNAPSHOT
+[INFO] ---
+[INFO] Downloading: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.1.0/maven-surefire-plugin-3.1.0.pom
+[INFO] Downloaded: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.1.0/maven-surefire-plugin-3.1.0.pom
+[INFO] --- maven-surefire-plugin:3.1.0:test (default-test) @ myapp ---
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.example.AppTest
+[INFO] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.215 s <<< FAILURE! -- in com.example.AppTest
+[INFO] com.example.AppTest.testSomething -- Time elapsed: 0.034 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+    at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:55)
+    at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:193)
+    at com.example.AppTest.testSomething(AppTest.java:25)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+[INFO]
+[INFO] Running com.example.UserServiceTest
+[INFO] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.189 s <<< FAILURE! -- in com.example.UserServiceTest
+[INFO] com.example.UserServiceTest.testCreateUser -- Time elapsed: 0.021 s <<< FAILURE!
+java.lang.NullPointerException: Cannot invoke method validate() on null object
+    at com.example.UserServiceTest.testCreateUser(UserServiceTest.java:42)
+    at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+[INFO]
+[INFO] Running com.example.OrderServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.145 s -- in com.example.OrderServiceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 16, Failures: 2, Errors: 0, Skipped: 0
+[INFO]
+[INFO] Failed tests:
+[INFO]   com.example.AppTest.testSomething -- Time elapsed: 0.034 s <<< FAILURE!
+[INFO]   com.example.UserServiceTest.testCreateUser -- Time elapsed: 0.021 s <<< FAILURE!
+[INFO]
+[INFO] Tests run: 16, Failures: 2, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  4.123 s
+[INFO] Finished at: 2024-01-15T10:30:00Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.1.0:test (default-test) on project myapp: There are test failures.
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

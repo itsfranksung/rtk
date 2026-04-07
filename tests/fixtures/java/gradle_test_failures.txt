@@ -1,0 +1,61 @@
+> Configure project :app
+Resolving dependencies in ':app': main
+Resolving dependencies in ':app': test
+Downloading https://repo.maven.org/maven2/org/junit/junit-platform-launcher/1.9.3/junit-platform-launcher-1.9.3.jar
+Downloading https://repo.maven.org/maven2/org/junit/junit-platform-engine/1.9.3/junit-platform-engine-1.9.3.jar
+Downloading https://repo.maven.org/maven2/org/junit/junit-jupiter-engine/5.9.3/junit-jupiter-engine-5.9.3.jar
+
+> Task :app:compileJava UP-TO-DATE
+> Task :app:processResources UP-TO-DATE
+> Task :app:classes UP-TO-DATE
+> Task :app:compileTestJava
+> Task :app:processTestResources NO-SOURCE
+> Task :app:testClasses
+> Task :app:test
+Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
+Daemon will be stopped at the end of the build after running out of JVM memory
+
+com.example.AppTest > testAddition PASSED
+com.example.AppTest > testSubtraction PASSED
+com.example.AppTest > testSomething FAILED
+    org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+        at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:55)
+        at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:193)
+        at com.example.AppTest.testSomething(AppTest.java:25)
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+
+com.example.AppTest > testMultiplication PASSED
+com.example.AppTest > testDivision PASSED
+com.example.UserServiceTest > testFindById PASSED
+com.example.UserServiceTest > testValidation FAILED
+    java.lang.NullPointerException: Cannot invoke method validate() on a null object reference
+        at com.example.UserServiceTest.testValidation(UserServiceTest.java:42)
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+        at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+
+com.example.UserServiceTest > testSave PASSED
+com.example.UserServiceTest > testDelete PASSED
+com.example.OrderServiceTest > testCreateOrder PASSED
+com.example.OrderServiceTest > testCancelOrder PASSED
+com.example.OrderServiceTest > testGetOrderHistory PASSED
+
+12 tests completed, 2 failed
+
+> Task :app:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:test'.
+> There were failing tests. See the report at: file:///C:/projects/myapp/build/reports/tests/test/index.html
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Get more help at https://help.gradle.org
+
+BUILD FAILED in 5s
+6 actionable tasks: 3 executed, 3 up-to-date
