@@ -1,0 +1,44 @@
+schema: spec-driven
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+rules:
+  spec:
+    - 以繁體中文撰寫，標題格式「# 中文名（English）」
+    - Delta spec 亦須以繁體中文撰寫；禁止使用英文 SHALL/WHEN/THEN 格式，改用中文「應」「當」「則」
+    - 結構順序：概述 → 核心實體 → 業務規則 → API 端點 → 跨域依賴 → 關鍵程式碼路徑
+    - 核心實體用表格列出屬性（屬性 | 型別 | 說明）
+    - 計算屬性標註 `[NotMapped]` 並寫明推導公式
+    - API 端點用表格（方法 | 路徑 | 說明）
+    - 跨域依賴必須標明方向和具體關聯欄位
+    - 不重複 CLAUDE.md 或 feature 已記載的細節
+
+  proposal:
+    - 結構順序：Why → What Changes → Capabilities → Impact
+    - Why 說明「為什麼現在要做」，不超過一段
+    - What Changes 列出具體變更項目（編號清單）
+    - Capabilities 分 New / Modified，標明影響的能力域
+    - Impact 列出 affected specs 和 affected code（具體檔案路徑）
+    - 不包含實作細節或程式碼片段
+
+  tasks:
+    - 以 Markdown checkbox 格式（`- [ ]` / `- [x]`）
+    - 按實作順序分組，每組一個 H2 標題（編號 + 簡述）
+    - 每個 task 粒度為一個可獨立測試的最小單元
+    - 需要寫測試的 task 明確標出
+    - 不超過 4~5 組，每組不超過 5 個 task
+
+  design:
+    - 僅在 proposal 無法充分表達技術決策時才建立
+    - 以圖表（ASCII / Mermaid）為主，文字為輔
+    - 聚焦在「為什麼這樣設計」而非「怎麼實作」

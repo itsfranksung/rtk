@@ -25,6 +25,9 @@ secrets.json
 .DS_Store
 Thumbs.db
 
+# Installers
+rustup-init.exe
+
 # Test artifacts
 *.cast.bak
 
@@ -46,3 +49,6 @@ claudedocs
 
 # icm 
 .fastembed_cache/
+.spectra/
+openspec/.vector-search.db*
+.claude/
